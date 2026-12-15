@@ -27,6 +27,14 @@ Drupal utiliza el usuario `admin` y la contraseña de `.env.local`. En la primer
 
 Consulta [las pruebas locales](LOCAL.md), [la actualización de una instalación](ACTUALIZACION.md) o [el despliegue en EC2](docs/DESPLIEGUE-EC2.md).
 
+## Tutorial para AWS EC2
+
+El tutorial parte de una instancia Ubuntu nueva. Incluye la creación de EC2, la instalación de Docker y los comandos para desplegar Drupal, publicar los flujos de n8n y configurar HTTPS.
+
+- [Ruta A: clonar `develop` directamente desde EC2](docs/DESPLIEGUE-EC2.md#a-clonar-la-rama-develop-desde-ubuntu).
+- [Ruta B: subir un ZIP o un paquete de archivos por SCP, sin usar Git en EC2](docs/DESPLIEGUE-EC2.md#b-copiar-el-proyecto-con-scp-sin-usar-git-en-ec2).
+- [Comprobar la tienda y guardar el historial](docs/DESPLIEGUE-EC2.md#9-comprobar-la-tienda-y-guardar-evidencia).
+
 ## Avisos de WhatsApp
 
 Con `TIENDA_AVISOS_MODO=demo`, el flujo prepara el mensaje y devuelve el estado `Simulado`. El envío real se habilita por instalación una vez configurados Meta y n8n.
