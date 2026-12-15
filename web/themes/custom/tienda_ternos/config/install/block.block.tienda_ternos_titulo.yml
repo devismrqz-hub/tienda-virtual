@@ -1,0 +1,23 @@
+langcode: es
+status: true
+dependencies:
+  theme:
+    - tienda_ternos
+id: tienda_ternos_titulo
+theme: tienda_ternos
+region: content
+weight: -20
+provider: null
+plugin: page_title_block
+settings:
+  id: page_title_block
+  label: 'Titulo'
+  label_display: false
+  provider: core
+visibility:
+  request_path:
+    id: request_path
+    negate: true
+    pages: |
+      <front>
+      /tienda

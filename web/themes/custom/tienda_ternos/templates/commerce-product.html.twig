@@ -1,0 +1,69 @@
+{% if tienda_ficha %}
+  {{ attach_library('tienda_ternos/ficha') }}
+  {{ tienda_ficha_cache }}
+  <article{{ attributes.addClass('tienda-ficha') }}>
+    {{ title_prefix }}
+    {{ title_suffix }}
+    {% if tienda_fotos %}
+      <section class="tienda-galeria" aria-label="Fotos de {{ product_entity.label }}" data-tienda-galeria>
+        <div class="tienda-galeria-marco">
+          <div class="tienda-galeria-visor">
+            <div class="tienda-galeria-pista">
+              {% for foto in tienda_fotos %}
+                <div class="tienda-galeria-foto" aria-label="Foto {{ loop.index }} de {{ loop.length }}">
+                  {{ foto.image }}
+                </div>
+              {% endfor %}
+            </div>
+          </div>
+          {% if tienda_fotos|length > 1 %}
+            <div class="tienda-galeria-flechas" hidden>
+              <button type="button" data-foto-anterior aria-label="Foto anterior">‹</button>
+              <button type="button" data-foto-siguiente aria-label="Foto siguiente">›</button>
+            </div>
+          {% endif %}
+        </div>
+        {% if tienda_fotos|length > 1 %}
+          <div class="tienda-galeria-pie" hidden>
+            <div class="tienda-galeria-miniaturas" role="group" aria-label="Elegir una foto">
+              {% for foto in tienda_fotos %}
+                <button type="button" data-foto="{{ loop.index0 }}" aria-label="Ver foto {{ loop.index }}: {{ foto.alt }}" aria-current="{{ loop.first ? 'true' : 'false' }}">{{ foto.thumb }}</button>
+              {% endfor %}
+            </div>
+            <span class="tienda-galeria-indice" aria-live="polite" aria-atomic="true">{{ '1 de @total'|t({'@total': tienda_fotos|length}) }}</span>
+          </div>
+        {% endif %}
+      </section>
+    {% else %}
+      <div class="tienda-ficha-sin-foto">Imagen no disponible</div>
+    {% endif %}
+
+    <div class="tienda-ficha-datos" data-aparecer>
+      {{ product.body }}
+      {% if tienda_color %}<p class="tienda-ficha-color"><strong>Color</strong> {{ tienda_color }}</p>{% endif %}
+      {{ product|without('title', 'body', 'variation_attributes', 'variations', 'variation_price') }}
+      <div class="tienda-modalidad" data-tienda-modalidad>
+        <div class="tienda-modalidad-opciones" role="group" aria-label="Modalidad" hidden>
+          <button type="button" aria-pressed="true" aria-controls="tienda-panel-compra" data-modalidad="compra">Comprar</button>
+          <button type="button" aria-pressed="false" data-modalidad="alquiler"{% if tienda_alquila %} aria-controls="tienda-panel-alquiler"{% else %} disabled aria-describedby="tienda-alquiler-no-disponible"{% endif %}>Alquilar</button>
+        </div>
+        <section id="tienda-panel-compra" class="tienda-modalidad-panel" data-panel="compra" aria-label="Comprar">
+          {% if not tienda_alquila %}<p id="tienda-alquiler-no-disponible" class="tienda-modalidad-aviso">Disponible solo para compra.</p>{% endif %}
+          <div class="tienda-ficha-precio">{{ product.variation_price }}</div>
+          {{ product.variations }}
+        </section>
+        {% if tienda_alquila %}
+          <section id="tienda-panel-alquiler" class="tienda-modalidad-panel" data-panel="alquiler" aria-label="Alquilar">
+            {{ tienda_forma_alquiler }}
+          </section>
+        {% endif %}
+      </div>
+    </div>
+  </article>
+{% else %}
+  <article{{ attributes }}>
+    {{ title_prefix }}
+    {{ title_suffix }}
+    {{ product|without('variation_attributes') }}
+  </article>
+{% endif %}

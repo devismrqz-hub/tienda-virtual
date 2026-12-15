@@ -1,0 +1,14 @@
+langcode: es
+status: true
+dependencies:
+  module:
+    - commerce_product
+  enforced:
+    module:
+      - tienda_alquiler
+id: tienda_alquiler
+label: Alquiler
+purchasableEntityType: commerce_product_variation
+orderType: default
+traits: []
+locked: false

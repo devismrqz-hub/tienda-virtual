@@ -1,0 +1,202 @@
+{
+  "name": "Avisos de compra y alquiler",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "tienda-avisos",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "name": "Aviso de Drupal",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "bc1991c4-bc54-4df5-a147-977a270a6d16",
+      "webhookId": "355707bf-c8ba-4a3c-952f-0dcfc383ee5f"
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $input.first().json.body ?? {};\nconst payload = body.mensaje ?? {};\nconst productos = Array.isArray(payload.productos) ? payload.productos : [];\nconst titulos = {\n  compra_recibida: 'Tu pedido ya está apartado',\n  alquiler_confirmado: 'Tu alquiler está confirmado y apartado',\n  recojo: 'Recordatorio: mañana recoges tu alquiler',\n  devolucion: 'Recordatorio: mañana devuelves tu alquiler',\n  resena: '¿Qué tal te fue con tu terno?',\n  dueno_pedido: 'Nuevo pedido en la tienda',\n};\nif (!Object.hasOwn(titulos, payload.tipo) || !payload.referencia) {\n  throw new Error('Aviso de tienda inválido');\n}\nif (payload.tipo !== 'resena' && !productos.length) {\n  throw new Error('Aviso de tienda sin productos');\n}\n// Las plantillas de WhatsApp no aceptan saltos de línea ni parámetros vacíos.\nconst fecha = (valor) => /^\\d{4}-\\d{2}-\\d{2}$/.test(valor ?? '') ? valor.split('-').reverse().join('/') : String(valor ?? '');\nconst limpiar = (texto) => String(texto ?? '').replace(/\\s+/g, ' ').trim();\nconst detalle = productos.map((item) => {\n  const cantidad = Number(item.cantidad);\n  const modalidad = item.modalidad ? '(' + item.modalidad + ')' : '';\n  return [item.modelo, item.color, 'talla ' + item.talla, cantidad > 1 ? '×' + cantidad : '', modalidad].filter(Boolean).join(' · ');\n}).join('; ') || 'Tu pedido ' + payload.referencia;\nconst local = [payload.recojo?.direccion, payload.recojo?.horario].filter(Boolean).join(', ');\nconst medios = ['efectivo al recoger'];\nif (payload.recojo?.yape) medios.push('Yape al ' + payload.recojo.yape);\nif (payload.recojo?.cuenta) medios.push('transferencia a ' + payload.recojo.cuenta);\nconst formasDePago = 'Puedes pagar con ' + medios.join(', ') + '.';\nconst saludo = payload.nombre ? 'Hola ' + payload.nombre + '.' : 'Hola.';\n\nlet indicaciones;\nswitch (payload.tipo) {\n  case 'compra_recibida':\n    indicaciones = [saludo, 'Recógelo en nuestro local' + (local ? ': ' + local : '') + '.',\n      payload.importe ? 'Total ' + payload.importe + '.' : '', formasDePago, 'Muestra este mensaje y tu DNI al recoger.'];\n    break;\n  case 'alquiler_confirmado':\n    indicaciones = [saludo, 'Recojo el ' + fecha(payload.fecha_recojo) + ' y devolución el ' + fecha(payload.fecha_devolucion) + '.',\n      'Te esperamos en' + (local ? ' ' + local : ' el local') + '.', payload.importe ? 'Total ' + payload.importe + '.' : '', formasDePago, 'Trae tu DNI.'];\n    break;\n  case 'recojo':\n    indicaciones = [saludo, 'Te esperamos mañana ' + fecha(payload.fecha_recojo) + (local ? ' en ' + local : '') + '.', formasDePago, 'Trae tu DNI.'];\n    break;\n  case 'devolucion':\n    indicaciones = [saludo, 'Recuerda devolverlo mañana ' + fecha(payload.fecha_devolucion) + (local ? ' en ' + local : '') + '.', 'Gracias por cuidarlo.'];\n    break;\n  case 'resena':\n    indicaciones = [saludo, 'Gracias por elegirnos.', payload.resena_url\n      ? 'Si te gustó, déjanos tu opinión aquí: ' + payload.resena_url\n      : 'Si te gustó, respóndenos este mensaje con tu opinión. Nos ayuda mucho.'];\n    break;\n  case 'dueno_pedido':\n    indicaciones = ['Cliente: ' + (payload.cliente || 'sin nombre') + (payload.celular_cliente ? ' (' + payload.celular_cliente + ')' : '') + '.',\n      payload.importe ? 'Total ' + payload.importe + '.' : '',\n      'Pago: ' + (payload.pago === 'yape' ? 'Yape' : 'al recoger') + '.',\n      payload.alquileres_por_confirmar ? 'Tienes ' + payload.alquileres_por_confirmar + ' alquiler(es) por confirmar en el panel.' : ''];\n    break;\n}\nindicaciones = limpiar(indicaciones.filter(Boolean).join(' ')) || '-';\nconst titulo = titulos[payload.tipo];\nconst texto = titulo + ' (' + payload.referencia + '). ' + (productos.length ? detalle + '. ' : '') + indicaciones;\n\nreturn [{ json: { evento: body.evento, modo: body.modo, estado: body.modo === 'demo' ? 'simulado' : 'sin_configurar',\n  referencia: payload.referencia, tipo: payload.tipo, titulo, detalle: limpiar(detalle), local, texto, indicaciones,\n  ...(body.modo === 'real' ? { destino: body.destino } : {}) } }];"
+      },
+      "name": "Preparar mensaje WhatsApp",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        0
+      ],
+      "id": "8900f3a6-7821-44a4-8936-d0191561b061"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { estado: $json.estado, referencia: $json.referencia, texto: $json.texto } }}",
+        "options": {}
+      },
+      "name": "Responder a Drupal",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        760,
+        160
+      ],
+      "id": "7fc4ee96-0944-4462-8a0f-4daece4c0d99"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "5cdc86d9-2cf9-42a5-9f8d-3eeb417e83ee",
+              "leftValue": "={{ $json.modo }}",
+              "rightValue": "real",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "name": "¿Envío real?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        500,
+        0
+      ],
+      "id": "95c36323-80aa-4fd9-b952-eebcc421bc26"
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "sendTemplate",
+        "phoneNumberId": "",
+        "recipientPhoneNumber": "={{ $json.destino }}",
+        "template": "aviso_tienda_recojo|es",
+        "components": {
+          "component": [
+            {
+              "type": "body",
+              "bodyParameters": {
+                "parameter": [
+                  {
+                    "type": "text",
+                    "text": "={{ $json.titulo }}"
+                  },
+                  {
+                    "type": "text",
+                    "text": "={{ $json.referencia }}"
+                  },
+                  {
+                    "type": "text",
+                    "text": "={{ $json.detalle }}"
+                  },
+                  {
+                    "type": "text",
+                    "text": "={{ $json.indicaciones }}"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "disabled": true,
+      "name": "Enviar plantilla por WhatsApp",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        760,
+        -140
+      ],
+      "id": "17fc75c1-0166-45a0-bd48-90792272ee07"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { estado: $json.messages?.[0]?.id ? 'enviado' : 'sin_configurar' } }}",
+        "options": {}
+      },
+      "name": "Responder resultado Meta",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1010,
+        -140
+      ],
+      "id": "5625071e-c715-40b9-90d2-961b55d1dd08"
+    }
+  ],
+  "connections": {
+    "Aviso de Drupal": {
+      "main": [
+        [
+          {
+            "node": "Preparar mensaje WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar mensaje WhatsApp": {
+      "main": [
+        [
+          {
+            "node": "¿Envío real?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Envío real?": {
+      "main": [
+        [
+          {
+            "node": "Enviar plantilla por WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder a Drupal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar plantilla por WhatsApp": {
+      "main": [
+        [
+          {
+            "node": "Responder resultado Meta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "all",
+    "saveDataErrorExecution": "none"
+  }
+}

@@ -1,0 +1,46 @@
+interfaz:
+  css:
+    base:
+      css/fuentes.css: {}
+    theme:
+      css/tienda.css: {}
+      css/controles.css: {}
+  js:
+    js/chat.js: {}
+    js/controles.js: {}
+    js/animaciones.js: {}
+  dependencies:
+    - core/drupal
+    - core/once
+
+ficha:
+  css:
+    theme:
+      css/ficha.css: {}
+  js:
+    js/ficha.js: {}
+  dependencies:
+    - tienda_ternos/checkout
+    - tienda_ternos/embla
+    - core/drupal
+    - core/once
+
+checkout:
+  css:
+    theme:
+      css/checkout.css: {}
+
+catalogo:
+  css:
+    theme:
+      css/catalogo.css: {}
+  js:
+    js/catalogo.js: {}
+  dependencies:
+    - tienda_ternos/embla
+    - core/drupal
+    - core/once
+
+embla:
+  js:
+    js/vendor/embla-carousel.umd.js: { minified: true }

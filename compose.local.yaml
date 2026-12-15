@@ -1,0 +1,20 @@
+# Uso: docker compose -p tienda-ternos-local -f compose.yaml -f compose.local.yaml up -d --build
+services:
+  drupal:
+    ports: !override
+      - "127.0.0.1:8088:80"
+    volumes:
+      - ./web/modules/custom/tienda_alquiler:/opt/drupal/web/modules/custom/tienda_alquiler:ro
+      - ./web/themes/custom/tienda_ternos:/opt/drupal/web/themes/custom/tienda_ternos:ro
+    environment:
+      TIENDA_YAPE_DEMO: "1"
+      TIENDA_AVISOS_MODO: ${TIENDA_AVISOS_MODO:-demo}
+      TIENDA_DUENO_WHATSAPP: ${TIENDA_DUENO_WHATSAPP:-}
+  n8n:
+    ports: !override
+      - "127.0.0.1:5679:5678"
+    environment:
+      N8N_EDITOR_BASE_URL: http://localhost:5679/
+    volumes:
+      - ./flujo-n8n.json:/local/flujo-n8n.json:ro
+      - ./flujo-avisos-n8n.json:/local/flujo-avisos-n8n.json:ro

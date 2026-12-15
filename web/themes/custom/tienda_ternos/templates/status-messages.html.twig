@@ -1,0 +1,29 @@
+<div data-drupal-messages>
+  {% if tienda_carrito_mensajes %}
+    <div class="tienda-toasts">
+      {% for producto in tienda_carrito_mensajes %}
+        <div class="tienda-toast" data-tienda-toast>
+          <span class="tienda-toast-icono" aria-hidden="true">✓</span>
+          <div role="status">
+            <strong>Agregado al carrito</strong>
+            <p>{{ producto }}</p>
+            <a href="{{ path('commerce_cart.page') }}">Ver carrito</a>
+          </div>
+          <button type="button" aria-label="Cerrar notificación" hidden>×</button>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+  {% for type, messages in message_list %}
+    <div role="contentinfo" aria-label="{{ status_headings[type] }}" class="tienda-mensaje tienda-mensaje-{{ type }}">
+      {% if type == 'error' %}<div role="alert">{% endif %}
+      {% if status_headings[type] %}<h2 class="visually-hidden">{{ status_headings[type] }}</h2>{% endif %}
+      {% if messages|length > 1 %}
+        <ul>{% for message in messages %}<li>{{ message }}</li>{% endfor %}</ul>
+      {% else %}
+        {{ messages|first }}
+      {% endif %}
+      {% if type == 'error' %}</div>{% endif %}
+    </div>
+  {% endfor %}
+</div>

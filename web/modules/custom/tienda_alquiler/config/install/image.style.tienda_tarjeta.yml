@@ -1,0 +1,20 @@
+langcode: es
+status: true
+dependencies: {  }
+name: tienda_tarjeta
+label: 'Tienda: tarjeta del catálogo (WebP)'
+effects:
+  3f6a1c2e-8b4d-4e7a-9c1f-2a5b6d7e8f90:
+    uuid: 3f6a1c2e-8b4d-4e7a-9c1f-2a5b6d7e8f90
+    id: image_scale
+    weight: 1
+    data:
+      width: 720
+      height: null
+      upscale: false
+  7c2e9a41-5d3b-4f6c-8a2e-1b4c6d8e0f12:
+    uuid: 7c2e9a41-5d3b-4f6c-8a2e-1b4c6d8e0f12
+    id: image_convert
+    weight: 2
+    data:
+      extension: webp

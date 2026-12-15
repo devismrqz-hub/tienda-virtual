@@ -1,0 +1,285 @@
+<?php
+
+use Drupal\Component\Utility\Html;
+use Drupal\Core\Cache\CacheableMetadata;
+use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\Template\Attribute;
+use Drupal\Core\Url;
+use Drupal\commerce_order\Entity\OrderItemInterface;
+use Drupal\commerce_product\Entity\ProductVariationInterface;
+use Drupal\tienda_alquiler\CarritoLineas;
+use Drupal\tienda_alquiler\Pedidos;
+use Drupal\views\ViewExecutable;
+
+/**
+ * Uses the storefront's wording for the native Commerce add-to-cart button.
+ */
+function tienda_ternos_form_commerce_order_item_add_to_cart_form_alter(array &$form, FormStateInterface $form_state): void {
+  if (isset($form['actions']['submit'])) {
+    $form['actions']['submit']['#value'] = t('Añadir al carrito');
+  }
+}
+
+/**
+ * Uses the storefront's labels on Commerce's native cart form.
+ */
+function tienda_ternos_form_alter(array &$form, FormStateInterface $form_state, string $form_id): void {
+  $view = $form_state->getBuildInfo()['args'][0] ?? NULL;
+  if (!$view instanceof ViewExecutable || $view->id() !== 'commerce_cart_form') {
+    return;
+  }
+  foreach (['submit' => t('Actualizar carrito'), 'checkout' => t('Finalizar pedido')] as $name => $label) {
+    if (isset($form['actions'][$name])) {
+      $form['actions'][$name]['#value'] = $label;
+    }
+  }
+  $hayFechasPendientes = FALSE;
+  foreach ($form['edit_quantity'] ?? [] as $key => $item) {
+    if (is_array($item) && ($item['#type'] ?? NULL) === 'number') {
+      $form['edit_quantity'][$key]['#title'] = t('Cantidad');
+      $result = $view->result[$key] ?? NULL;
+      $orderItem = $result->_relationship_entities['order_items'] ?? $result->_entity ?? NULL;
+      if ($orderItem instanceof OrderItemInterface && CarritoLineas::alquiler($orderItem)) {
+        $form['edit_quantity'][$key]['#access'] = FALSE;
+        $form['edit_quantity'][$key]['#value'] = '1';
+        $hayFechasPendientes = $hayFechasPendientes || CarritoLineas::requiereFechas($orderItem);
+      }
+    }
+  }
+  if ($hayFechasPendientes && isset($form['actions']['checkout'])) {
+    $form['actions']['checkout']['#disabled'] = TRUE;
+    $form['actions']['aviso_fechas'] = [
+      '#type' => 'html_tag', '#tag' => 'p', '#attributes' => ['class' => ['tienda-carrito-aviso-fechas']],
+      '#value' => t('Elige las fechas de tus alquileres para continuar.'),
+      '#weight' => -10,
+    ];
+  }
+}
+
+/**
+ * Localizes the public cart heading.
+ */
+function tienda_ternos_preprocess_page_title(array &$variables): void {
+  if (\Drupal::routeMatch()->getRouteName() === 'commerce_cart.page') {
+    $variables['title'] = t('Tu carrito');
+  }
+}
+
+/**
+ * Enhances the native cart table while preserving its Views form.
+ */
+function tienda_ternos_preprocess_views_view_table(array &$variables): void {
+  $view = $variables['view'];
+  if ($view->id() !== 'commerce_cart_form') {
+    return;
+  }
+  $labels = [
+    'purchased_entity' => t('Producto'),
+    'unit_price__number' => t('Precio'),
+    'edit_quantity' => t('Cantidad'),
+    'remove_button' => t('Quitar'),
+    'total_price__number' => t('Total'),
+  ];
+  if ($variables['attributes'] instanceof Attribute) {
+    $variables['attributes']->addClass('tienda-carrito-tabla');
+  }
+  else {
+    $variables['attributes']['class'][] = 'tienda-carrito-tabla';
+  }
+  foreach ($variables['header'] as $key => &$column) {
+    if (isset($labels[$key])) {
+      $column['content'] = $labels[$key];
+    }
+  }
+  unset($column);
+  foreach ($variables['rows'] as $index => &$row) {
+    $row['tienda_grupo'] = 'compras';
+    foreach ($row['columns'] as $key => &$column) {
+      if (isset($labels[$key])) {
+        $column['attributes']->setAttribute('data-etiqueta', $labels[$key]);
+      }
+    }
+    unset($column);
+    $result = $view->result[$index] ?? NULL;
+    $item = $result->_relationship_entities['order_items'] ?? $result->_entity ?? NULL;
+    $variation = $item instanceof OrderItemInterface ? $item->getPurchasedEntity() : NULL;
+    if (!$variation instanceof ProductVariationInterface || !isset($row['columns']['purchased_entity'])) {
+      continue;
+    }
+    $detalle = Pedidos::atributos($item);
+    $periodo = $item->getData('tienda_periodo', []);
+    $esAlquiler = CarritoLineas::alquiler($item);
+    $pendiente = CarritoLineas::requiereFechas($item);
+    if ($esAlquiler) {
+      $row['tienda_grupo'] = 'alquileres';
+      $row['attributes']->addClass('tienda-linea-alquiler');
+      if (isset($row['columns']['edit_quantity'])) {
+        $row['columns']['edit_quantity']['content'] = [['field_output' => ['#plain_text' => '1']]];
+      }
+    }
+    $texto = $detalle['color'] . ' · Talla ' . $detalle['talla'];
+    if ($esAlquiler) {
+      $texto .= $pendiente ? ' · ' . t('Fechas pendientes') : ' · ' . $periodo['recojo'] . ' → ' . $periodo['devolucion'];
+    }
+    $opcion = $esAlquiler || \Drupal::service('tienda_alquiler.carrito_lineas')->opcionAlquiler($variation);
+    $info = [
+      '#type' => 'container', '#attributes' => ['class' => ['tienda-carrito-variante']],
+      'detalle' => ['#type' => 'html_tag', '#tag' => 'span', '#value' => t('@detalle', ['@detalle' => $texto])],
+    ];
+    if ($opcion) {
+      $info['modalidad'] = [
+        '#type' => 'link',
+        '#title' => $pendiente ? t('Elegir fechas o cambiar modalidad') : t('Cambiar modalidad'),
+        '#url' => Url::fromRoute('tienda_alquiler.modalidad', ['commerce_order_item' => $item->id()]),
+        '#attributes' => [
+          'class' => ['use-ajax', 'tienda-carrito-modalidad'],
+          'data-dialog-type' => 'modal',
+          'data-dialog-options' => json_encode(['width' => 520, 'classes' => ['ui-dialog' => 'tienda-dialogo-carrito']]),
+          'aria-label' => $pendiente
+            ? t('Elegir fechas o cambiar modalidad de @modelo', ['@modelo' => $detalle['modelo']])
+            : t('Cambiar modalidad de @modelo', ['@modelo' => $detalle['modelo']]),
+        ],
+      ];
+    }
+    $row['columns']['purchased_entity']['content'][] = ['field_output' => $info];
+  }
+  unset($row);
+}
+
+/**
+ * Separates Commerce's successful cart messages from other Drupal statuses.
+ */
+function tienda_ternos_preprocess_status_messages(array &$variables): void {
+  $variables['tienda_carrito_mensajes'] = [];
+  if (empty($variables['message_list']['status'])) {
+    return;
+  }
+  // Drupal Messenger stores the translated HTML in the session flash bag.
+  $marker = 'TIENDA_NOMBRE_PRODUCTO';
+  $pattern = (string) t('@entity added to <a href=":url">your cart</a>.', [
+    '@entity' => $marker,
+    ':url' => Url::fromRoute('commerce_cart.page')->toString(),
+  ]);
+  [$before, $after] = explode($marker, $pattern, 2) + [1 => NULL];
+  if ($after === NULL) {
+    return;
+  }
+  foreach ($variables['message_list']['status'] ?? [] as $index => $message) {
+    $markup = (string) $message;
+    if (str_starts_with($markup, $before) && str_ends_with($markup, $after)
+      && strlen($markup) > strlen($before) + strlen($after)) {
+      $product = substr($markup, strlen($before), strlen($markup) - strlen($before) - strlen($after));
+      $variables['tienda_carrito_mensajes'][] = Html::decodeEntities(strip_tags($product));
+      unset($variables['message_list']['status'][$index]);
+    }
+  }
+  if (empty($variables['message_list']['status'])) {
+    unset($variables['message_list']['status']);
+  }
+}
+
+/**
+ * Hides redundant field labels inside the purchase panel.
+ */
+function tienda_ternos_preprocess_field(array &$variables): void {
+  if (\Drupal::routeMatch()->getRouteName() === 'entity.commerce_product.canonical'
+    && in_array($variables['field_name'], ['price', 'variations'], TRUE)) {
+    $variables['label_hidden'] = TRUE;
+  }
+}
+
+/**
+ * Adds the gallery and rental link to the public product page.
+ */
+function tienda_ternos_preprocess_commerce_product(array &$variables): void {
+  $route = \Drupal::routeMatch();
+  $product = $variables['product_entity'];
+  if ($route->getRouteName() !== 'entity.commerce_product.canonical'
+    || (string) $route->getRawParameter('commerce_product') !== (string) $product->id()
+    || $variables['elements']['#view_mode'] !== 'full') {
+    return;
+  }
+
+  $variables['tienda_ficha'] = TRUE;
+  $variables['tienda_fotos'] = [];
+  $cache = CacheableMetadata::createFromObject($product);
+  $cache->addCacheTags(['tienda_alquiler_inventario', 'commerce_product_variation_list']);
+  $variables['tienda_color'] = $product->hasField('field_color_tienda') ? $product->get('field_color_tienda')->value : NULL;
+  $variables['tienda_alquila'] = (bool) \Drupal::service('tienda_alquiler.reservas')->variantesPublicas((int) $product->id(), TRUE);
+  if ($variables['tienda_alquila']) {
+    $variables['tienda_forma_alquiler'] = [
+      '#lazy_builder' => ['tienda_alquiler.forma_publica:build', [(int) $product->id()]],
+      '#create_placeholder' => TRUE,
+    ];
+  }
+  foreach (array_filter([$product, $product->getDefaultVariation()]) as $entity) {
+    $cache->addCacheableDependency($entity);
+    foreach ($entity->getFields() as $name => $field) {
+      if ($field->getFieldDefinition()->getType() !== 'image' || $field->isEmpty()) {
+        continue;
+      }
+      $access = $field->access('view', NULL, TRUE);
+      $cache->addCacheableDependency($access);
+      if (!$access->isAllowed()) {
+        continue;
+      }
+      foreach ($field as $image) {
+        if (!$file = $image->entity) {
+          continue;
+        }
+        $cache->addCacheableDependency($file);
+        $alt = $image->alt ?: $product->label();
+        $variables['tienda_fotos'][] = [
+          'alt' => $alt,
+          'image' => [
+            '#theme' => 'image_style',
+            '#style_name' => 'tienda_ficha',
+            '#uri' => $file->getFileUri(),
+            '#alt' => $alt,
+            '#width' => $image->width,
+            '#height' => $image->height,
+            '#attributes' => [
+              'loading' => empty($variables['tienda_fotos']) ? 'eager' : 'lazy',
+              'decoding' => 'async',
+            ],
+          ],
+          'thumb' => [
+            '#theme' => 'image_style',
+            '#style_name' => 'tienda_miniatura',
+            '#uri' => $file->getFileUri(),
+            '#alt' => '',
+            '#width' => $image->width,
+            '#height' => $image->height,
+            '#attributes' => ['loading' => 'lazy'],
+          ],
+        ];
+      }
+      $key = $entity === $product ? $name : 'variation_' . $name;
+      unset($variables['product'][$key]);
+    }
+    if ($variables['tienda_fotos']) {
+      break;
+    }
+  }
+  $variables['tienda_ficha_cache'] = ['#markup' => ''];
+  $cache->applyTo($variables['tienda_ficha_cache']);
+}
+
+/**
+ * Adds the number of items in the visitor's carts to the header link.
+ */
+function tienda_ternos_preprocess_page(array &$variables): void {
+  $cantidad = 0;
+  $cache = (new CacheableMetadata())->addCacheContexts(['cart']);
+  foreach (\Drupal::service('commerce_cart.cart_provider')->getCarts() as $carrito) {
+    $cache->addCacheableDependency($carrito);
+    foreach ($carrito->getItems() as $linea) {
+      $cantidad += (int) $linea->getQuantity();
+    }
+  }
+  // Always printed (even empty) so the "cart" cache context bubbles to the page.
+  $variables['tienda_carrito'] = ['#markup' => $cantidad
+    ? ' <span class="tienda-carrito-cantidad" aria-label="' . $cantidad . ($cantidad === 1 ? ' producto' : ' productos') . '">' . $cantidad . '</span>'
+    : ''];
+  $cache->applyTo($variables['tienda_carrito']);
+}

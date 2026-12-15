@@ -1,0 +1,15 @@
+tienda_alquiler.gestion:
+  title: 'Alquileres de ternos'
+  route_name: tienda_alquiler.gestion
+  parent: commerce.admin_commerce
+  weight: 10
+tienda_alquiler.recojos:
+  title: 'Pedidos para recojo'
+  route_name: tienda_alquiler.recojos
+  parent: commerce.admin_commerce
+  weight: 11
+tienda_alquiler.ajustes:
+  title: 'Ajustes de recojo, pagos y avisos'
+  route_name: tienda_alquiler.ajustes
+  parent: commerce.admin_commerce
+  weight: 12

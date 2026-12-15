@@ -1,0 +1,36 @@
+<section class="tienda-checkout-recojo" aria-label="Recojo en tienda">
+  {% if completo %}
+    <div>
+      <p class="tienda-checkout-estado">Registrado</p>
+      <h2>Pedido PED-{{ pedido }}</h2>
+      {% for referencia, estado in alquileres %}
+        <p>{{ referencia }} · {{ estado == 'Pendiente' ? 'Pendiente de confirmación' : estado }}.</p>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div>
+      <h2>Compra y alquiler como invitado</h2>
+      <p>Completa tus datos para registrar el pedido.</p>
+    </div>
+  {% endif %}
+  {% if demo and not completo %}
+    <p class="tienda-checkout-demo"><strong>Demostración.</strong> Usa un celular y un DNI ficticios. Los pagos y avisos de WhatsApp son de prueba.</p>
+  {% endif %}
+  <div class="tienda-checkout-local">
+    <strong>Recojo en tienda</strong>
+    <p>{{ local.direccion }}</p>
+    <p>{{ local.horario }}</p>
+    {% if completo %}
+      <p><strong>Estado del pago</strong> {% if pagado %}Recibido en tienda{% elseif pago == 'yape_demo' %}Pendiente de verificación{% else %}Pendiente · Paga al recoger{% endif %}</p>
+    {% endif %}
+  </div>
+  {% if qr %}
+    <div class="tienda-checkout-qr">
+      <img src="{{ qr }}" width="152" height="152" alt="Código QR de demostración, sin destino de pago">
+      <div><strong>Yape de demostración</strong><p>Importe del pedido {{ importe }}</p><p>Este código no realiza cobros.</p></div>
+    </div>
+  {% endif %}
+  {% if completo %}
+    <a class="tienda-boton tienda-boton-secundario" href="{{ path('tienda_alquiler.catalogo') }}">Volver al catálogo</a>
+  {% endif %}
+</section>

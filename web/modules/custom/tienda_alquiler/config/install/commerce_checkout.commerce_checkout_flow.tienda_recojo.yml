@@ -1,0 +1,16 @@
+langcode: es
+status: true
+dependencies:
+  enforced:
+    module:
+      - tienda_alquiler
+id: tienda_recojo
+label: 'Recojo en tienda'
+plugin: tienda_recojo
+configuration:
+  display_checkout_progress: false
+  display_checkout_progress_breadcrumb_links: false
+  display_sidebar_checkout_complete: false
+  guest_order_assign: false
+  guest_new_account: false
+  guest_new_account_notify: false

@@ -1,0 +1,11 @@
+name: Tienda de Ternos
+type: module
+description: 'Portada, catálogo y solicitudes de alquiler.'
+package: Tienda de Ternos
+core_version_requirement: ^11.2
+dependencies:
+  - drupal:block
+  - drupal:image
+  - commerce:commerce_product
+  - commerce:commerce_cart
+  - commerce:commerce_checkout

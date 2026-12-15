@@ -1,0 +1,26 @@
+<section class="tienda-checkout-resumen" aria-label="Resumen del pedido">
+  <h2>Tu pedido</h2>
+  {% for grupo in grupos %}
+    {% if grupo.lineas %}
+      <section class="tienda-checkout-grupo">
+        <h3>{{ grupo.titulo }}</h3>
+        <ul>
+          {% for linea in grupo.lineas %}
+            <li>
+              <div>
+                <strong>{{ linea.modelo }}</strong>
+                <span>{{ linea.color }} · Talla {{ linea.talla }}{% if linea.cantidad > 1 %} · × {{ linea.cantidad|number_format(0) }}{% endif %}</span>
+                {% if linea.periodo %}
+                  <span>Recojo {{ linea.periodo.recojo }} · Devolución {{ linea.periodo.devolucion }}</span>
+                {% endif %}
+              </div>
+              <strong>{{ linea.importe }}</strong>
+            </li>
+          {% endfor %}
+        </ul>
+        <div class="tienda-checkout-subtotal"><span>Subtotal</span><strong>{{ grupo.subtotal }}</strong></div>
+      </section>
+    {% endif %}
+  {% endfor %}
+  <div class="tienda-checkout-total"><span>Total</span><strong>{{ total }}</strong></div>
+</section>

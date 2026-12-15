@@ -1,0 +1,9 @@
+name: Tienda de Ternos
+type: theme
+description: 'Interfaz pública para venta y alquiler de ternos.'
+core_version_requirement: ^11.2
+base theme: false
+libraries:
+  - tienda_ternos/interfaz
+regions:
+  content: Contenido

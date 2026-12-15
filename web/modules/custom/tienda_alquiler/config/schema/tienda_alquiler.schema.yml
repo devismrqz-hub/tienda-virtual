@@ -1,0 +1,19 @@
+tienda_alquiler.recojo:
+  type: config_object
+  label: 'Recojo en tienda'
+  mapping:
+    direccion:
+      type: label
+      label: Dirección
+    horario:
+      type: label
+      label: Horario
+    pago_yape:
+      type: string
+      label: 'Número de Yape para pagos'
+    pago_cuenta:
+      type: label
+      label: 'Cuenta para transferencias'
+    resena_url:
+      type: uri
+      label: 'Enlace para dejar una reseña'

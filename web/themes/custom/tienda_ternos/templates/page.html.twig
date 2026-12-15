@@ -1,0 +1,55 @@
+<header class="tienda-cabecera">
+  <div class="tienda-contenedor tienda-cabecera-interior">
+    <a class="tienda-marca" href="{{ path('tienda_alquiler.portada') }}">Tienda<span> de </span>Ternos</a>
+    <nav aria-label="Navegación principal">
+      <a href="{{ path('tienda_alquiler.catalogo') }}">Catálogo</a>
+      <a class="tienda-nav-carrito" href="{{ path('commerce_cart.page') }}">Carrito{{ tienda_carrito }}</a>
+    </nav>
+  </div>
+</header>
+<main id="main-content" class="tienda-contenedor tienda-principal">
+  {{ page.content }}
+</main>
+<footer class="tienda-pie">
+  <div class="tienda-contenedor tienda-pie-interior">
+    <div class="tienda-pie-marca">
+      <a class="tienda-marca" href="{{ path('tienda_alquiler.portada') }}">Tienda<span> de </span>Ternos</a>
+      <p>Sastrería para bodas, ceremonias y eventos.</p>
+    </div>
+    <nav aria-label="Enlaces de la tienda">
+      <a href="{{ path('tienda_alquiler.catalogo') }}">Explorar catálogo</a>
+      <a href="{{ path('commerce_cart.page') }}">Carrito</a>
+      <a href="{{ path('user.page') }}">Mi cuenta</a>
+    </nav>
+    <div class="tienda-chat" data-tienda-chat data-catalogo="{{ path('tienda_alquiler.catalogo') }}" data-carrito="{{ path('commerce_cart.page') }}">
+      <button class="tienda-chat-abrir" data-tienda-chat-launch type="button" aria-expanded="false" aria-controls="tienda-chat-panel">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true" focusable="false"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l1.7-3.4A7.5 7.5 0 1 1 20 11.5Z"/><path d="M9 10h7M9 13h5"/></svg>
+        <span>Abrir chat</span>
+      </button>
+      <div id="tienda-chat-panel" class="tienda-chat-panel" role="region" aria-labelledby="tienda-chat-titulo" hidden>
+        <header>
+          <h2 id="tienda-chat-titulo">Asistente de la tienda</h2>
+          <button class="tienda-chat-cerrar" type="button" aria-label="Cerrar chat">×</button>
+        </header>
+        <div class="tienda-chat-log" role="log" aria-label="Conversación" tabindex="0">
+          <div class="tienda-chat-mensaje tienda-respuesta">
+            <p>Hola. Puedo ayudarte con compras, alquileres, pagos y tallas.</p>
+          </div>
+        </div>
+        <p class="tienda-chat-estado" role="status"></p>
+        <div class="tienda-chat-atajos">
+          <button type="button" data-consulta="Quiero comprar un terno">Comprar</button>
+          <button type="button" data-consulta="Quiero alquilar un terno">Alquilar</button>
+          <button type="button" data-consulta="¿Cómo puedo pagar y dónde recojo mi pedido?">Medios de pago</button>
+          <button type="button" data-consulta="¿Por cuánto tiempo puedo alquilar?">Duración del alquiler</button>
+          <button type="button" data-consulta="¿Cómo elijo mi talla?">Guía de tallas</button>
+        </div>
+        <form>
+          <label class="visually-hidden" for="tienda-chat-mensaje">Tu consulta</label>
+          <input id="tienda-chat-mensaje" name="mensaje" maxlength="400" placeholder="Escribe tu consulta" autocomplete="off" enterkeyhint="send" required>
+          <button type="submit">Enviar</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</footer>

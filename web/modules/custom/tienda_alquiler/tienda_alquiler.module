@@ -1,0 +1,30 @@
+<?php
+
+/**
+ * Implements hook_theme().
+ */
+function tienda_alquiler_theme(): array {
+  return [
+    'tienda_portada' => [
+      'variables' => ['productos' => [], 'portada' => TRUE, 'categorias' => [], 'categoria' => '', 'filtros' => [], 'total' => 0, 'opciones' => []],
+      'template' => 'tienda-portada',
+    ],
+    'tienda_checkout_resumen' => [
+      'variables' => ['grupos' => [], 'total' => ''],
+      'template' => 'tienda-checkout-resumen',
+    ],
+    'tienda_checkout_recojo' => [
+      'variables' => ['local' => [], 'completo' => FALSE, 'pedido' => '', 'alquileres' => [], 'pago' => '', 'pagado' => FALSE, 'importe' => '', 'qr' => NULL, 'demo' => FALSE],
+      'template' => 'tienda-checkout-recojo',
+    ],
+  ];
+}
+
+/**
+ * Implements hook_cron().
+ */
+function tienda_alquiler_cron(): void {
+  $avisos = \Drupal::service('tienda_alquiler.avisos');
+  $avisos->registrarRecordatorios();
+  $avisos->procesar(10);
+}

@@ -1,0 +1,3 @@
+manage tienda rentals:
+  title: 'Administrar alquileres de ternos'
+  restrict access: true

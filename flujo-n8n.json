@@ -1,0 +1,96 @@
+{
+  "name": "Asistente de la tienda de ternos",
+  "nodes": [
+    {
+      "id": "1d87d060-07e2-48c6-8c8f-1dc650a3e88a",
+      "name": "Consulta web",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "90985b9d-68b7-44b5-bc00-45abd11d470f",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "tienda-ternos",
+        "responseMode": "lastNode",
+        "responseData": "firstEntryJson",
+        "options": {}
+      }
+    },
+    {
+      "id": "73c00a4e-78b2-4893-8a0d-18c93322a4c5",
+      "name": "Responder consulta",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        500,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const message = $('Consulta web').first().json.body?.message;\nconst stock = $input.first().json ?? {};\nconst encontrados = Array.isArray(stock.productos) ? stock.productos : [];\nlet enlaces = [];\nconst menu = 'Puedo orientarte sobre compra, alquiler, medios de pago y tallas. ¿Qué te interesa?';\nconst paymentInfo = 'Después de registrar tu compra o cuando la tienda confirme tu alquiler, puedes coordinar el pago por Yape o pagar presencialmente en el local. En ambos casos, el pedido se recoge en tienda. El QR de la demostración no realiza cobros.';\nconst rentalTerms = 'Elige las fechas de recojo y devolución. La tienda confirma la duración según la disponibilidad y cotiza el alquiler según el modelo y el número de días. En esta demostración, el carrito muestra una tarifa referencial por reserva. Para formalizar el alquiler, presenta tu DNI u otro documento de identidad al recoger el artículo. Así queda registrada la persona responsable de la devolución.';\nlet reply = menu;\n\nif (typeof message === 'string' && message.trim() && message.length <= 400) {\n  const text = message.toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '');\n  const rental = /alquil|reserv|disponib|devolu|arriend/.test(text);\n  const buying = /compr|vend|venta/.test(text);\n  const payment = /\\b(?:pag(?:[oa]\\w*|u[ei]\\w*)|yape\\w*|efectivo|transferencia|abono|tarjeta|metodo de pago)\\b/.test(text);\n  const duration = /\\b(?:tiempo|dias?|semanas?|duracion|plazo|periodo|fecha limite|maximo|minimo)\\b/.test(text);\n  const document = /\\b(?:dni|documentos?|identificacion|identidad|garantia|cedula|carnet)\\b/.test(text);\n  const dailyRate = /\\b(?:por|cada|al)\\s+dias?\\b/.test(text);\n  const rentalTermsAsked = dailyRate || (rental && (duration || document || /\\brequisitos?\\b/.test(text))) || (document && /\\b(?:dejar|retener|garantia)\\b/.test(text));\n  const pickup = /\\b(?:recojo|recoger|retir\\w*|direccion|delivery|envi\\w*|entrega)\\b/.test(text);\n\n  if (payment && rentalTermsAsked) {\n    reply = paymentInfo + ' ' + rentalTerms;\n  } else if (payment) {\n    reply = paymentInfo;\n  } else if (rentalTermsAsked) {\n    reply = rentalTerms;\n  } else if (document) {\n    reply = 'Al finalizar el pedido se solicita el número de DNI. Para el recojo, ten a mano el código del pedido y tu documento de identidad. Si estás probando la tienda, usa datos ficticios.';\n  } else if (pickup && !rental) {\n    reply = 'Los pedidos se recogen presencialmente en el local. La confirmación indica los datos del recojo y el horario de atención.';\n  } else if (rental && buying) {\n    reply = 'Puedes elegir Comprar o Alquilar en la ficha del producto. En el carrito puedes cambiar la modalidad y, si alquilas, indicar las fechas de recojo y devolución.';\n  } else if (rental) {\n    reply = 'Elige Alquilar y selecciona la talla en la ficha del producto. Completa las fechas de recojo y devolución en el carrito. La tienda confirmará la disponibilidad del ejemplar.';\n  } else if (buying) {\n    reply = 'Elige el modelo y la talla en el catálogo, agrégalo al carrito y registra tu pedido. El precio y las variantes se muestran en la ficha del producto.';\n  } else if (/talla|medid|ajuste/.test(text)) {\n    reply = 'Para orientar la talla, toma las medidas de pecho y cintura. Una prueba del saco y pantalón permite ajustar el calce.';\n  }\n}\n\n\n// Datos reales del catálogo (Drupal /api/tienda/stock) cuando la consulta nombra un modelo.\nif (encontrados.length && typeof message === 'string') {\n  const t = message.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');\n  const soloPago = /\\b(?:pag\\w*|yape|efectivo|transferencia)\\b/.test(t) && !/talla|tienen|hay|disponib|stock|precio|cuanto/.test(t);\n  if (!soloPago) {\n    const lista = encontrados.map((p) => {\n      const venta = p.tallas?.length ? 'tallas ' + p.tallas.join(', ') : 'consultar tallas';\n      const alquiler = p.alquiler?.length ? '; para alquilar: ' + p.alquiler.join(', ') : '; solo venta';\n      return p.nombre + ' (' + p.precio + ', ' + venta + alquiler + ')';\n    }).join('. ');\n    const aviso = stock.talla_no_disponible && stock.talla\n      ? 'No tenemos ese modelo en talla ' + stock.talla + '. Estas son las tallas que sí hay: '\n      : (stock.talla ? 'Sí, hay disponibles en talla ' + stock.talla + ': ' : 'Esto es lo que tenemos: ');\n    reply = aviso + lista + '. Abre la ficha para elegir talla y si compras o alquilas.';\n    enlaces = encontrados.slice(0, 3).map((p) => ({ texto: 'Ver ' + p.nombre, url: p.url }));\n  }\n}\n\nreturn [{ json: { reply, enlaces } }];"
+      }
+    },
+    {
+      "parameters": {
+        "url": "http://drupal/api/tienda/stock",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{ String($json.body?.message ?? '').slice(0, 400) }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 3000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "name": "Consultar catálogo",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        250,
+        0
+      ],
+      "id": "c6a0a8e2-5b1f-4c3e-9d27-4e1f0b7a9c31",
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
+    }
+  ],
+  "connections": {
+    "Consulta web": {
+      "main": [
+        [
+          {
+            "node": "Consultar catálogo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consultar catálogo": {
+      "main": [
+        [
+          {
+            "node": "Responder consulta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false
+}

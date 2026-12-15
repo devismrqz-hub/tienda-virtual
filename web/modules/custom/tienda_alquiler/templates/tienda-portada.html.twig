@@ -1,0 +1,137 @@
+{{ attach_library('tienda_ternos/catalogo') }}
+{% if portada %}
+<section class="tienda-hero" aria-labelledby="tienda-hero-titulo">
+  <div class="tienda-hero-texto">
+    <p class="tienda-hero-etiqueta">Venta y alquiler · Recojo en tienda</p>
+    <h1 id="tienda-hero-titulo">Ternos para tu <em>próxima ocasión.</em></h1>
+    <p>Compra tu próximo terno o solicita un alquiler para las fechas de tu evento.</p>
+    <div class="tienda-hero-acciones">
+      <a class="tienda-boton tienda-boton-claro" href="#catalogo">Ver catálogo <span aria-hidden="true">→</span></a>
+      <a class="tienda-boton tienda-boton-ligero" href="{{ path('tienda_alquiler.catalogo') }}">Alquilar para un evento</a>
+    </div>
+  </div>
+</section>
+
+<section id="comprar-o-alquilar" class="tienda-opciones" aria-labelledby="tienda-opciones-titulo">
+  <h2 id="tienda-opciones-titulo" class="visually-hidden">Comprar o alquilar</h2>
+  <div class="tienda-opcion tienda-opcion-compra" data-aparecer>
+    <p class="tienda-opcion-etiqueta">Comprar</p>
+    <p class="tienda-opcion-texto">Te lo llevas para siempre. Elige modelo y talla, y lo recoges en la tienda.</p>
+  </div>
+  <div class="tienda-opcion tienda-opcion-alquiler" data-aparecer>
+    <p class="tienda-opcion-etiqueta">Alquilar</p>
+    <p class="tienda-opcion-texto">Para una boda, graduación o evento. Eliges las fechas y lo devuelves después.</p>
+    <a class="tienda-enlace-flecha" href="{{ path('tienda_alquiler.catalogo') }}">Elegir un modelo <span aria-hidden="true">→</span></a>
+  </div>
+</section>
+
+<section id="como-funciona" class="tienda-pasos" aria-labelledby="tienda-pasos-titulo" data-aparecer>
+  <h2 id="tienda-pasos-titulo">Cómo funciona</h2>
+  <ol data-aparecer-grupo>
+    <li><span class="tienda-paso-numero" aria-hidden="true">1</span> Haces tu pedido</li>
+    <li><span class="tienda-paso-numero" aria-hidden="true">2</span> Te avisamos que está apartado</li>
+    <li><span class="tienda-paso-numero" aria-hidden="true">3</span> Lo recoges en la tienda</li>
+    <li><span class="tienda-paso-numero" aria-hidden="true">4</span> Pagas en tienda o por Yape</li>
+  </ol>
+  <p class="tienda-pasos-nota">Si alquilas, lo devuelves en la fecha que elegiste.</p>
+</section>
+{% endif %}
+<section id="catalogo" class="tienda-catalogo{{ portada ? ' tienda-catalogo-portada' : ' tienda-catalogo-completo' }}" aria-labelledby="tienda-catalogo-titulo" data-catalogo-productos{% if portada %} data-catalogo-carrusel{% endif %}>
+  <div class="tienda-catalogo-cabecera" data-aparecer>
+    <h2 id="tienda-catalogo-titulo">{{ portada ? 'Explora el catálogo' : 'Todos los modelos' }}</h2>
+    <div class="tienda-catalogo-navegacion">
+      {% if portada %}
+        <a class="tienda-catalogo-ver" href="{{ path('tienda_alquiler.catalogo') }}">Ver todos</a>
+      {% endif %}
+      <button type="button" data-catalogo-anterior aria-label="Modelo anterior" hidden>‹</button>
+      <button type="button" data-catalogo-siguiente aria-label="Siguiente modelo" hidden>›</button>
+    </div>
+  </div>
+  {% if not portada %}
+    <nav class="tienda-categorias" aria-label="Categorías del catálogo">
+      {% for valor, etiqueta in categorias %}
+        <a href="{{ path('tienda_alquiler.catalogo', {}, valor ? {'query': {'categoria': valor}} : {}) }}"{% if categoria == valor %} aria-current="page"{% endif %}>{{ etiqueta }}</a>
+      {% endfor %}
+    </nav>
+    {% set hay_filtros = filtros.q or filtros.talla or filtros.color or filtros.orden %}
+    <form class="tienda-filtros" method="get" action="{{ path('tienda_alquiler.catalogo') }}" role="search" aria-label="Buscar y filtrar modelos">
+      {% if categoria %}<input type="hidden" name="categoria" value="{{ categoria }}">{% endif %}
+      <div class="tienda-filtro tienda-filtro-buscar">
+        <label for="tienda-buscar">Buscar</label>
+        <input id="tienda-buscar" type="search" name="q" value="{{ filtros.q }}" placeholder="Ej. smoking, camisa blanca" maxlength="60" enterkeyhint="search">
+      </div>
+      {% if opciones.tallas %}
+        <div class="tienda-filtro">
+          <label for="tienda-talla">Talla</label>
+          <select id="tienda-talla" name="talla" data-filtro-auto>
+            <option value="">Todas</option>
+            {% for valor, etiqueta in opciones.tallas %}<option value="{{ valor }}"{% if filtros.talla == valor %} selected{% endif %}>{{ etiqueta }}</option>{% endfor %}
+          </select>
+        </div>
+      {% endif %}
+      {% if opciones.colores %}
+        <div class="tienda-filtro">
+          <label for="tienda-color">Color</label>
+          <select id="tienda-color" name="color" data-filtro-auto>
+            <option value="">Todos</option>
+            {% for valor, etiqueta in opciones.colores %}<option value="{{ valor }}"{% if filtros.color == valor %} selected{% endif %}>{{ etiqueta }}</option>{% endfor %}
+          </select>
+        </div>
+      {% endif %}
+      <div class="tienda-filtro">
+        <label for="tienda-orden">Ordenar</label>
+        <select id="tienda-orden" name="orden" data-filtro-auto>
+          {% for valor, etiqueta in opciones.ordenes %}<option value="{{ valor }}"{% if filtros.orden == valor %} selected{% endif %}>{{ etiqueta }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="tienda-filtro-acciones">
+        <button type="submit" class="tienda-boton tienda-boton-oscuro">Buscar</button>
+        {% if hay_filtros %}<a class="tienda-enlace-flecha" href="{{ path('tienda_alquiler.catalogo', {}, categoria ? {'query': {'categoria': categoria}} : {}) }}">Limpiar</a>{% endif %}
+      </div>
+    </form>
+    <p class="tienda-resultados" role="status">{{ total == 1 ? '1 modelo' : total ~ ' modelos' }}{% if filtros.q %} para «{{ filtros.q }}»{% endif %}</p>
+  {% endif %}
+  {% if productos %}
+    <div class="tienda-catalogo-visor">
+    <ul class="tienda-productos" data-aparecer-grupo>
+      {% for producto in productos %}
+        <li class="tienda-producto">
+          {% if producto.fotos %}
+            <div class="tienda-producto-media"{% if producto.fotos|length > 1 %} data-tiene-alterna{% endif %}>
+              <a class="tienda-producto-foto" href="{{ producto.url }}" data-catalogo-foto="{{ producto.nombre }}" aria-label="Ver ficha de {{ producto.nombre }}">
+                {% for foto in producto.fotos %}
+                  <span class="tienda-producto-vista"{% if not loop.first %} aria-hidden="true"{% endif %}>{{ foto }}</span>
+                {% endfor %}
+                <span class="tienda-producto-ver-foto" aria-hidden="true">Ver fotos</span>
+              </a>
+            </div>
+          {% endif %}
+          <div class="tienda-producto-datos">
+            <p class="tienda-sku">{{ producto.sku }}</p>
+            <h3><a href="{{ producto.url }}">{{ producto.nombre }}</a></h3>
+            <div class="tienda-precio">{{ producto.precio }}</div>
+            <a class="tienda-enlace-flecha" href="{{ producto.url }}" tabindex="-1" aria-hidden="true">Ver ficha <span aria-hidden="true">→</span></a>
+          </div>
+        </li>
+      {% endfor %}
+    </ul>
+    </div>
+    <dialog class="tienda-visor-fotos" data-visor-fotos aria-labelledby="tienda-visor-titulo">
+      <div class="tienda-visor-contenido">
+        <header class="tienda-visor-cabecera">
+          <h3 id="tienda-visor-titulo" data-visor-titulo></h3>
+          <button type="button" data-visor-cerrar aria-label="Cerrar fotos" autofocus>×</button>
+        </header>
+        <div class="tienda-visor-imagen" data-visor-imagen></div>
+        <div class="tienda-visor-controles">
+          <button type="button" data-visor-anterior aria-label="Foto anterior">‹</button>
+          <span data-visor-indice></span>
+          <button type="button" data-visor-siguiente aria-label="Foto siguiente">›</button>
+        </div>
+        <a class="tienda-boton tienda-boton-oscuro" data-visor-ficha>Ver ficha del producto</a>
+      </div>
+    </dialog>
+  {% else %}
+    <p class="tienda-sin-resultados">{{ hay_filtros ? "No encontramos modelos con esos filtros. Prueba con otra talla o quita la búsqueda." : "Por ahora no hay productos en esta categoría." }}</p>
+  {% endif %}
+</section>

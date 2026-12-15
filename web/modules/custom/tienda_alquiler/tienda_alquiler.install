@@ -1,0 +1,143 @@
+<?php
+
+/**
+ * Implements hook_schema().
+ */
+function tienda_alquiler_schema(): array {
+  $id = ['type' => 'serial', 'not null' => TRUE];
+  $unsigned = ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE];
+  $texto = static fn(int $longitud): array => ['type' => 'varchar', 'length' => $longitud, 'not null' => TRUE];
+
+  return [
+    'tienda_ejemplar' => [
+      'description' => 'Ejemplares físicos destinados al alquiler.',
+      'fields' => ['id' => $id, 'codigo' => $texto(64), 'variacion' => $unsigned],
+      'primary key' => ['id'],
+      'unique keys' => ['codigo' => ['codigo']],
+      'indexes' => ['variacion' => ['variacion']],
+    ],
+    'tienda_reserva' => [
+      'description' => 'Solicitudes de alquiler y fechas comprometidas.',
+      'fields' => [
+        'id' => $id,
+        'ejemplar' => $unsigned,
+        'cliente' => $texto(100),
+        'correo' => $texto(254),
+        'whatsapp' => ['type' => 'varchar', 'length' => 16, 'not null' => FALSE],
+        'linea_pedido' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => FALSE],
+        'recojo' => $texto(10),
+        'devolucion' => $texto(10),
+        'estado' => $texto(16),
+        'creado' => $unsigned,
+      ],
+      'primary key' => ['id'],
+      'unique keys' => ['linea_pedido' => ['linea_pedido']],
+      'indexes' => ['disponibilidad' => ['ejemplar', 'estado', 'recojo', 'devolucion']],
+    ],
+    'tienda_aviso' => [
+      'description' => 'Avisos de pedido y alquiler pendientes de procesamiento.',
+      'fields' => [
+        'evento' => $texto(80),
+        'mensaje' => ['type' => 'text', 'not null' => TRUE],
+        'destino' => $texto(16),
+        'estado' => $texto(16),
+        'creado' => $unsigned,
+      ],
+      'primary key' => ['evento'],
+      'indexes' => ['estado' => ['estado', 'creado']],
+    ],
+  ];
+}
+
+/**
+ * Installs the guest pickup flow and catalog fields.
+ */
+function tienda_alquiler_install(): void {
+  tienda_alquiler_configurar_recojo();
+}
+
+/**
+ * Prepares existing orders and reservations for the combined cart.
+ */
+function tienda_alquiler_update_10002(): void {
+  $schema = \Drupal::database()->schema();
+  $definition = tienda_alquiler_schema();
+  if (!$schema->fieldExists('tienda_reserva', 'linea_pedido')) {
+    $schema->addField('tienda_reserva', 'linea_pedido', $definition['tienda_reserva']['fields']['linea_pedido'], [
+      'unique keys' => ['linea_pedido' => ['linea_pedido']],
+    ]);
+  }
+  if (!$schema->tableExists('tienda_aviso')) {
+    $schema->createTable('tienda_aviso', $definition['tienda_aviso']);
+  }
+}
+
+/**
+ * Stores optional contact numbers on existing rental requests.
+ */
+function tienda_alquiler_update_10001(): void {
+  $schema = \Drupal::database()->schema();
+  if (!$schema->fieldExists('tienda_reserva', 'whatsapp')) {
+    $schema->addField('tienda_reserva', 'whatsapp', ['type' => 'varchar', 'length' => 16, 'not null' => FALSE]);
+  }
+}
+
+/**
+ * Applies the checkout configuration once Commerce's default bundles exist.
+ */
+function tienda_alquiler_configurar_recojo(): void {
+  $path = \Drupal::service('extension.list.module')->getPath('tienda_alquiler') . '/config/install';
+  foreach ([
+    'commerce_order.commerce_order_item_type.tienda_alquiler',
+    'commerce_checkout.commerce_checkout_flow.tienda_recojo',
+    'tienda_alquiler.recojo',
+  ] as $name) {
+    if (\Drupal::config($name)->isNew()) {
+      [$provider, $entityType] = explode('.', $name);
+      $data = \Drupal\Component\Serialization\Yaml::decode(file_get_contents(DRUPAL_ROOT . "/$path/$name.yml"));
+      if ($provider === 'tienda_alquiler') {
+        \Drupal::configFactory()->getEditable($name)->setData($data)->save();
+      }
+      else {
+        \Drupal::entityTypeManager()->getStorage($entityType)->create($data)->save();
+      }
+    }
+  }
+  $orderType = \Drupal\commerce_order\Entity\OrderType::load('default');
+  if ($orderType && $orderType->getThirdPartySetting('commerce_checkout', 'checkout_flow', 'default') === 'default') {
+    $orderType->setThirdPartySetting('commerce_checkout', 'checkout_flow', 'tienda_recojo')->save();
+    $storage = \Drupal::entityTypeManager()->getStorage('commerce_order');
+    $ids = $storage->getQuery()->accessCheck(FALSE)->condition('type', 'default')->condition('state', 'draft')->condition('checkout_flow', 'default')->execute();
+    foreach ($storage->loadMultiple($ids) as $order) {
+      $order->set('checkout_flow', NULL)->set('checkout_step', NULL)->save();
+    }
+  }
+  foreach ([
+    ['commerce_product', 'field_color_tienda', 'string', 'Color', 'string_textfield'],
+    ['commerce_product', 'field_categoria_tienda', 'string', 'Categoría de catálogo', 'string_textfield'],
+    ['commerce_product_variation', 'field_precio_alquiler', 'commerce_price', 'Precio por alquiler', 'commerce_price_default'],
+  ] as [$entityType, $fieldName, $fieldType, $label, $widget]) {
+    $storage = \Drupal\field\Entity\FieldStorageConfig::loadByName($entityType, $fieldName);
+    if (!$storage) {
+      $storage = \Drupal\field\Entity\FieldStorageConfig::create([
+        'entity_type' => $entityType, 'field_name' => $fieldName, 'type' => $fieldType,
+      ]);
+      $storage->save();
+    }
+    $bundleType = \Drupal::entityTypeManager()->getDefinition($entityType)->getBundleEntityType();
+    if (!\Drupal::entityTypeManager()->getStorage($bundleType)->load('default')) {
+      continue;
+    }
+    if (!\Drupal\field\Entity\FieldConfig::loadByName($entityType, 'default', $fieldName)) {
+      \Drupal\field\Entity\FieldConfig::create([
+        'field_storage' => $storage, 'bundle' => 'default', 'label' => $label,
+      ])->save();
+      \Drupal::service('entity_display.repository')->getFormDisplay($entityType, 'default')
+        ->setComponent($fieldName, ['type' => $widget])->save();
+    }
+  }
+  $role = \Drupal\user\Entity\Role::load('anonymous');
+  if ($role && !$role->hasPermission('access checkout')) {
+    $role->grantPermission('access checkout')->save();
+  }
+}

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es-PE">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Asistente de la tienda de ternos</title>
+  <link rel="stylesheet" href="asistente.css">
+  <script src="asistente.js" defer></script>
+</head>
+<body>
+  <main>
+    <a href="./">Volver a la tienda</a>
+    <h1>Asistente de la tienda de ternos</h1>
+    <ol id="conversacion" role="log" aria-label="Conversación">
+      <li class="tienda">Hola, ¿quieres comprar un terno, consultar el alquiler o recibir orientación sobre tallas?</li>
+    </ol>
+    <div class="opciones" aria-label="Consultas rápidas">
+      <button type="button" data-mensaje="Quiero comprar un terno">Comprar</button>
+      <button type="button" data-mensaje="Quiero alquilar un terno">Alquilar</button>
+      <button type="button" data-mensaje="¿Cómo elijo mi talla?">Tallas</button>
+    </div>
+    <form id="formulario">
+      <label for="mensaje">Tu consulta</label>
+      <div class="entrada">
+        <input id="mensaje" name="mensaje" maxlength="400" required autocomplete="off">
+        <button type="submit">Enviar</button>
+      </div>
+    </form>
+  </main>
+</body>
+</html>

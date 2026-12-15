@@ -1,0 +1,5 @@
+*
+!Dockerfile
+!proxy-chat.conf
+!web/
+!web/**

@@ -1,0 +1,19 @@
+langcode: es
+status: true
+dependencies:
+  module:
+    - system
+  theme:
+    - tienda_ternos
+id: tienda_ternos_contenido
+theme: tienda_ternos
+region: content
+weight: 0
+provider: null
+plugin: system_main_block
+settings:
+  id: system_main_block
+  label: 'Contenido'
+  label_display: false
+  provider: system
+visibility: {}

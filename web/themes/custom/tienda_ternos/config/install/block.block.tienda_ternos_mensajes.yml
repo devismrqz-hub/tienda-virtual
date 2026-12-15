@@ -1,0 +1,19 @@
+langcode: es
+status: true
+dependencies:
+  module:
+    - system
+  theme:
+    - tienda_ternos
+id: tienda_ternos_mensajes
+theme: tienda_ternos
+region: content
+weight: -30
+provider: null
+plugin: system_messages_block
+settings:
+  id: system_messages_block
+  label: 'Mensajes'
+  label_display: false
+  provider: system
+visibility: {}

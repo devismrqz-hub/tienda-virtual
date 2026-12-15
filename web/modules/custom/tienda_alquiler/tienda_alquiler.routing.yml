@@ -1,0 +1,127 @@
+tienda_alquiler.portada:
+  path: '/tienda'
+  defaults:
+    _controller: '\Drupal\tienda_alquiler\Controller\TiendaController::portada'
+    _title: 'Tienda de Ternos'
+  requirements:
+    _permission: 'access content'
+  options:
+    no_cache: true
+
+tienda_alquiler.catalogo:
+  path: '/catalogo'
+  defaults:
+    _controller: '\Drupal\tienda_alquiler\Controller\TiendaController::portada'
+    _title: 'Catálogo'
+    portada: false
+  requirements:
+    _permission: 'access content'
+  options:
+    no_cache: true
+
+tienda_alquiler.solicitud:
+  path: '/alquiler'
+  defaults:
+    _controller: '\Drupal\tienda_alquiler\Controller\TiendaController::redirigirAlquiler'
+  requirements:
+    _permission: 'access content'
+  options:
+    no_cache: true
+
+tienda_alquiler.alquilar:
+  path: '/alquilar'
+  defaults:
+    _controller: '\Drupal\tienda_alquiler\Controller\TiendaController::redirigirAlquiler'
+  requirements:
+    _permission: 'access content'
+
+tienda_alquiler.modalidad:
+  path: '/carrito/articulo/{commerce_order_item}/modalidad'
+  defaults:
+    _form: '\Drupal\tienda_alquiler\Form\ModalidadForm'
+    _title: 'Cambiar modalidad'
+  requirements:
+    _custom_access: '\Drupal\tienda_alquiler\Form\ModalidadForm::access'
+    commerce_order_item: '\d+'
+  options:
+    no_cache: true
+    parameters:
+      commerce_order_item:
+        type: 'entity:commerce_order_item'
+
+tienda_alquiler.gestion:
+  path: '/admin/commerce/alquiler'
+  defaults:
+    _controller: '\Drupal\tienda_alquiler\Controller\TiendaController::gestion'
+    _title: 'Alquileres de ternos'
+  requirements:
+    _permission: 'manage tienda rentals'
+  options:
+    _admin_route: true
+    no_cache: true
+
+tienda_alquiler.ejemplar:
+  path: '/admin/commerce/alquiler/ejemplar'
+  defaults:
+    _form: '\Drupal\tienda_alquiler\Form\EjemplarForm'
+    _title: 'Registrar un ejemplar'
+  requirements:
+    _permission: 'manage tienda rentals'
+  options:
+    _admin_route: true
+
+tienda_alquiler.accion:
+  path: '/admin/commerce/alquiler/{reserva}/{accion}'
+  defaults:
+    _form: '\Drupal\tienda_alquiler\Form\AccionForm'
+    _title: 'Actualizar solicitud'
+  requirements:
+    _permission: 'manage tienda rentals'
+    reserva: '\d+'
+    accion: 'confirmar|cancelar|entregar|devolver'
+  options:
+    _admin_route: true
+
+tienda_alquiler.recojos:
+  path: '/admin/commerce/recojos'
+  defaults:
+    _controller: '\Drupal\tienda_alquiler\Controller\RecojosController::listado'
+    _title: 'Pedidos para recojo'
+  requirements:
+    _permission: 'manage tienda rentals'
+  options:
+    _admin_route: true
+    no_cache: true
+
+tienda_alquiler.pago:
+  path: '/admin/commerce/recojos/{commerce_order}/pago'
+  defaults:
+    _form: '\Drupal\tienda_alquiler\Form\PagoForm'
+    _title: 'Registrar pago recibido'
+  requirements:
+    _permission: 'manage tienda rentals'
+  options:
+    _admin_route: true
+    parameters:
+      commerce_order:
+        type: 'entity:commerce_order'
+
+tienda_alquiler.stock:
+  path: '/api/tienda/stock'
+  defaults:
+    _controller: '\Drupal\tienda_alquiler\Controller\TiendaController::stock'
+  methods: [GET]
+  requirements:
+    _permission: 'access content'
+  options:
+    no_cache: true
+
+tienda_alquiler.ajustes:
+  path: '/admin/commerce/recojos/ajustes'
+  defaults:
+    _form: '\Drupal\tienda_alquiler\Form\AjustesForm'
+    _title: 'Ajustes de recojo, pagos y avisos'
+  requirements:
+    _permission: 'manage tienda rentals'
+  options:
+    _admin_route: true

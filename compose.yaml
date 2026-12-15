@@ -1,0 +1,68 @@
+name: tienda-ternos
+
+services:
+  drupal:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8080:80"
+    environment:
+      TIENDA_AVISOS_MODO: ${TIENDA_AVISOS_MODO:-deshabilitado}
+      TIENDA_YAPE_DEMO: ${TIENDA_YAPE_DEMO:-0}
+      TIENDA_DUENO_WHATSAPP: ${TIENDA_DUENO_WHATSAPP:-}
+    volumes:
+      - drupal-sites:/opt/drupal/web/sites
+    networks:
+      - catalogo
+      - asistente
+
+  mariadb:
+    image: mariadb:11.4
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: ternos
+      MARIADB_USER: ternos
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD:?Ejecuta bash configurar.sh}
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:?Ejecuta bash configurar.sh}
+    volumes:
+      - mariadb-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks:
+      - catalogo
+
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:stable
+    restart: unless-stopped
+    environment:
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?Ejecuta bash configurar.sh}
+      N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: "true"
+      N8N_HOST: localhost
+      N8N_PORT: "5678"
+      N8N_PROTOCOL: http
+      N8N_EDITOR_BASE_URL: http://localhost:5678/
+      GENERIC_TIMEZONE: America/Lima
+      TZ: America/Lima
+      EXECUTIONS_DATA_SAVE_ON_SUCCESS: none
+      EXECUTIONS_DATA_SAVE_ON_ERROR: none
+    ports:
+      - "127.0.0.1:5678:5678"
+    volumes:
+      - n8n-data:/home/node/.n8n
+    networks:
+      - asistente
+
+volumes:
+  drupal-sites:
+  mariadb-data:
+  n8n-data:
+
+networks:
+  catalogo:
+  asistente:

@@ -1,0 +1,16 @@
+services:
+  tienda_alquiler.reservas:
+    class: Drupal\tienda_alquiler\Reservas
+    arguments: ['@database', '@entity_type.manager', '@cache_tags.invalidator']
+  tienda_alquiler.forma_publica:
+    class: Drupal\tienda_alquiler\Render\FormaAlquiler
+    arguments: ['@form_builder']
+  tienda_alquiler.carrito_lineas:
+    class: Drupal\tienda_alquiler\CarritoLineas
+    arguments: ['@commerce_cart.cart_provider', '@commerce_cart.cart_manager', '@entity_type.manager', '@tienda_alquiler.reservas', '@database', '@lock']
+  tienda_alquiler.pedidos:
+    class: Drupal\tienda_alquiler\Pedidos
+    arguments: ['@tienda_alquiler.reservas', '@commerce_price.currency_formatter', '@config.factory']
+  tienda_alquiler.avisos:
+    class: Drupal\tienda_alquiler\Avisos
+    arguments: ['@database', '@entity_type.manager', '@lock', '@http_client', '@tienda_alquiler.reservas', '@tienda_alquiler.pedidos', '@config.factory']

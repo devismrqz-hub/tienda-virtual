@@ -1,0 +1,29 @@
+{{ attach_library('tienda_ternos/checkout') }}
+{{ attach_library('core/drupal.dialog.ajax') }}
+<table{{ attributes.addClass('tienda-carrito-tabla') }}>
+  <caption class="visually-hidden">Artículos del carrito</caption>
+  <thead>
+    <tr>
+      {% for column in header %}
+        <th{{ column.attributes.setAttribute('scope', 'col') }}>{{ column.content }}</th>
+      {% endfor %}
+    </tr>
+  </thead>
+  {% for modalidad, titulo in {'compras': 'Compras', 'alquileres': 'Alquileres'} %}
+    {% set grupo = rows|filter(row => row.tienda_grupo == modalidad) %}
+    {% if grupo %}
+      <tbody>
+        <tr class="tienda-carrito-grupo"><th scope="rowgroup" colspan="{{ header|length }}">{{ titulo }}</th></tr>
+        {% for row in grupo %}
+          <tr{{ row.attributes }}>
+            {% for column in row.columns %}
+              <td{{ column.attributes }}>
+                {% for content in column.content %}{{ content.separator }}{{ content.field_output }}{% endfor %}
+              </td>
+            {% endfor %}
+          </tr>
+        {% endfor %}
+      </tbody>
+    {% endif %}
+  {% endfor %}
+</table>

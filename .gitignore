@@ -1,0 +1,17 @@
+.env
+.env.*
+!.env.example
+!.env.local.example
+*.pem
+*.ppk
+*.key
+*.p12
+*.pfx
+*.zip
+*.tar.gz
+*.sql
+*.sql.gz
+*.sqlite
+*.sqlite3
+*.log
+/respaldos/
